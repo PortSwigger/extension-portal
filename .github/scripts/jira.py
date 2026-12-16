@@ -77,22 +77,30 @@ class JiraClient:
         """
         Tickets of this type whose `field` holds this URL.
 
-        Jira matches URL fields loosely, so the search asks for "contains" -
-        falling back to exact match if rejected - and re-checks the results.
+        Exact match goes first: it is reliable for any URL. The loose "contains"
+        search is only a fallback for URLs stored in a different spelling, because
+        Jira can accept it yet return nothing for a URL it holds (hyphens, capitals),
+        and an empty answer is indistinguishable from "no such ticket". Results are
+        re-checked either way.
         """
         def jql(operator):
             return (f'project = {PROJECT} AND issuetype = {issue_type} '
                     f'AND {jql_field(field)} {operator} "{escape_jql(url)}"')
 
+        def matching(results):
+            return [ticket for ticket in results.get('issues', [])
+                    if normalize_url(ticket.get('fields', {}).get(field)) == normalize_url(url)]
+
+        found = matching(self.search(jql('='), fields))
+        if found:
+            return found
+
         try:
-            results = self.search(jql('~'), fields)
+            return matching(self.search(jql('~'), fields))
         except error.HTTPError as e:
             if e.code != 400:
                 raise
-            results = self.search(jql('='), fields)
-
-        return [ticket for ticket in results.get('issues', [])
-                if normalize_url(ticket.get('fields', {}).get(field)) == normalize_url(url)]
+            return []
 
     def create_issue(self, fields):
         return self._send('POST', '/rest/api/3/issue', {'fields': fields})['key']

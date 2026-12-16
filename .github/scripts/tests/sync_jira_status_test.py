@@ -479,9 +479,12 @@ class TicketLookupTests(unittest.TestCase):
         outcome = sjs.sync(client, change(ISSUE_TYPE_NAME=''))
 
         self.assertEqual(outcome.status, 'absent')
-        self.assertEqual(len(client.searches), 2)
+        # Each type is searched exact first, then loosely, before moving on.
+        self.assertEqual(len(client.searches), 4)
         self.assertIn(f'issuetype = {jira.SUBMISSION_ISSUE_TYPE}', client.searches[0])
-        self.assertIn(f'issuetype = {jira.UPDATE_SUBTASK_ISSUE_TYPE}', client.searches[1])
+        self.assertIn(f'issuetype = {jira.SUBMISSION_ISSUE_TYPE}', client.searches[1])
+        self.assertIn(f'issuetype = {jira.UPDATE_SUBTASK_ISSUE_TYPE}', client.searches[2])
+        self.assertIn(f'issuetype = {jira.UPDATE_SUBTASK_ISSUE_TYPE}', client.searches[3])
 
     def test_a_typed_issue_searches_only_its_own_type(self):
         client = FakeJira([ticket(status_id=OPEN_STATUS)], FROM_OPEN)
@@ -493,7 +496,7 @@ class TicketLookupTests(unittest.TestCase):
         outcome = sjs.sync(client, change(ISSUE_TYPE_NAME=''))
 
         self.assertEqual(outcome.status, 'moved')
-        self.assertEqual(len(client.searches), 2)
+        self.assertEqual(len(client.searches), 3)
 
     def test_an_untyped_update_is_found_under_the_subtask_type(self):
         client = FakeJira([ticket(status_id=jira.REJECTED_STATUS)],

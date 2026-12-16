@@ -21,8 +21,10 @@ import jira
 class RecordingClient(jira.JiraClient):
     """Stands in for Jira at the HTTP boundary only."""
 
-    def __init__(self, responses=None, error_by_operator=None, transitions=None):
+    def __init__(self, responses=None, error_by_operator=None, transitions=None,
+                 by_operator=None):
         self.responses = responses if responses is not None else []
+        self.by_operator = by_operator or {}
         self.error_by_operator = error_by_operator or {}
         self.transitions_offered = transitions if transitions is not None else []
         self.searches = []
@@ -33,7 +35,7 @@ class RecordingClient(jira.JiraClient):
         self.searches.append((operator, jql))
         if operator in self.error_by_operator:
             raise self.error_by_operator[operator]
-        return {'issues': self.responses}
+        return {'issues': self.by_operator.get(operator, self.responses)}
 
     def _send(self, method, path, payload=None):
         self.sent.append((method, path, payload))
@@ -65,21 +67,42 @@ class JqlTests(unittest.TestCase):
 class FindByUrlFieldTests(unittest.TestCase):
     URL = 'https://github.com/acme/widget'
 
-    def test_prefers_the_contains_operator(self):
+    def test_prefers_the_exact_operator(self):
         client = RecordingClient([ticket('BAPP-1', self.URL)])
-        client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
-                                 self.URL, [jira.BAPP_URL_FIELD])
-        self.assertEqual([operator for operator, _ in client.searches], ['~'])
-
-    def test_falls_back_to_exact_match_when_contains_is_rejected(self):
-        client = RecordingClient([ticket('BAPP-1', self.URL)],
-                                 error_by_operator={'~': http_error(400)})
         matches = client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
                                            self.URL, [jira.BAPP_URL_FIELD])
-        self.assertEqual([operator for operator, _ in client.searches], ['~', '='])
+        self.assertEqual([operator for operator, _ in client.searches], ['='])
         self.assertEqual(len(matches), 1)
 
+    def test_hyphenated_mixed_case_url_is_found_by_exact_match(self):
+        url = 'https://github.com/Xre0uS/Stepper-NG'
+        client = RecordingClient([ticket('BAPP-1', url)])
+        matches = client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
+                                           url, [jira.BAPP_URL_FIELD])
+        self.assertEqual(len(matches), 1)
+        self.assertEqual([operator for operator, _ in client.searches], ['='])
+
+    def test_falls_back_to_contains_when_exact_finds_nothing(self):
+        client = RecordingClient(by_operator={'=': [], '~': [ticket('BAPP-1', self.URL + '.git')]})
+        matches = client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
+                                           self.URL, [jira.BAPP_URL_FIELD])
+        self.assertEqual([operator for operator, _ in client.searches], ['=', '~'])
+        self.assertEqual(len(matches), 1)
+
+    def test_no_match_when_contains_is_rejected_after_exact_finds_nothing(self):
+        client = RecordingClient(error_by_operator={'~': http_error(400)})
+        matches = client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
+                                           self.URL, [jira.BAPP_URL_FIELD])
+        self.assertEqual(matches, [])
+        self.assertEqual([operator for operator, _ in client.searches], ['=', '~'])
+
     def test_other_search_errors_propagate(self):
+        client = RecordingClient(error_by_operator={'=': http_error(503)})
+        with self.assertRaises(error.HTTPError):
+            client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
+                                     self.URL, [jira.BAPP_URL_FIELD])
+
+    def test_other_contains_errors_propagate(self):
         client = RecordingClient(error_by_operator={'~': http_error(503)})
         with self.assertRaises(error.HTTPError):
             client.find_by_url_field(jira.SUBMISSION_ISSUE_TYPE, jira.BAPP_URL_FIELD,
