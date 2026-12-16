@@ -200,7 +200,7 @@ class TicketLookupTests(unittest.TestCase):
         self.assertEqual(outcome.status, 'manual')
         self.assertIn('503', outcome.reason)
 
-    def test_search_falls_back_to_exact_match_on_400(self):
+    def test_search_tries_exact_match_first_so_a_rejected_contains_is_never_hit(self):
         class PickyJira(FakeJira):
             def __init__(self):
                 super().__init__([submission_ticket()])
@@ -214,7 +214,7 @@ class TicketLookupTests(unittest.TestCase):
 
         client = PickyJira()
         outcome = sjt.sync(client, edit(SUMMARY_CHANGED='true'))
-        self.assertEqual(client.operators, ['~', '='])
+        self.assertEqual(client.operators, ['='])
         self.assertEqual(outcome.status, 'updated')
 
     def test_update_failure(self):
