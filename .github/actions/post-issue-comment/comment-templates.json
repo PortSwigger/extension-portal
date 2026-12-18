@@ -1,6 +1,10 @@
 {
   "extension-submission": {
     "success": [
+      "⚠️ **Please note:** Manual review is paused between 19th December and 4th January. Automated checks will still run as normal, and your submission will be reviewed after we return.",
+      "",
+      "---",
+      "",
       "Thank you for your BApp Store extension submission!",
       "",
       "Your submission has been added to our review queue.",
@@ -35,6 +39,10 @@
       "If you believe this is a different extension, contact [bapps@portswigger.net](mailto:bapps@portswigger.net)."
     ],
     "manual": [
+      "⚠️ **Please note:** Manual review is paused between 19th December and 4th January. Automated checks will still run as normal, and your submission will be reviewed after we return.",
+      "",
+      "---",
+      "",
       "Thank you for your BApp Store extension submission!",
       "",
       "We already had a review ticket for this extension, so your submission has been received and our team has been notified. We'll link the two up and begin the review shortly.",
@@ -46,6 +54,10 @@
   },
   "update-submission": {
     "success": [
+      "⚠️ **Please note:** Manual review is paused between 19th December and 4th January. Automated checks will still run as normal, and your update will be reviewed after we return.",
+      "",
+      "---",
+      "",
       "Thank you for your extension update!",
       "",
       "Your update has been added to our review queue.",
@@ -55,6 +67,10 @@
       "If you have any questions, please comment on this issue. For urgent matters, contact [bapps@portswigger.net](mailto:bapps@portswigger.net). We do not respond to status update requests via email."
     ],
     "manual": [
+      "⚠️ **Please note:** Manual review is paused between 19th December and 4th January. Automated checks will still run as normal, and your update will be reviewed after we return.",
+      "",
+      "---",
+      "",
       "Thank you for your extension update!",
       "",
       "Your update has been received and our team has been notified. We'll set up the associated update ticket and begin the review shortly.",
@@ -120,6 +136,10 @@
   },
   "reopen-issue": {
     "reopened": [
+      "⚠️ **Please note:** Manual review is paused between 19th December and 4th January. Automated checks will still run as normal, and your submission will be reviewed after we return.",
+      "",
+      "---",
+      "",
       "✅ This issue has been reopened.",
       "",
       "We'll review your changes and move your ticket to the appropriate stage at the earliest opportunity."
