@@ -233,6 +233,7 @@ jobs:
             const buildError = process.env.BUILD_ERROR;
             const resolveOutcome = process.env.RESOLVE_OUTCOME;
             const resolveError = process.env.RESOLVE_ERROR;
+            const primaryCheckOutcome = process.env.PRIMARY_CHECK_OUTCOME;
 
             let message = '';
             if (validateOutcome === 'failure') {
@@ -243,6 +244,8 @@ jobs:
               message = buildError || 'Build system validation failed. Please ensure your repository contains a valid Maven or Gradle build configuration.';
             } else if (resolveOutcome === 'failure') {
               message = resolveError || 'Could not resolve the source repository from the pull request URL.';
+            } else if (primaryCheckOutcome !== 'success') {
+              message = 'Validation could not run because of a problem on our side, not with your submission. Our team has been notified. If you do not hear back, please contact bapps@portswigger.net.';
             }
 
             core.setOutput('error_message', message);
@@ -259,6 +262,7 @@ jobs:
           BUILD_OUTCOME: ${{ steps.build_platform.outcome }}
           BUILD_ERROR: ${{ steps.build_platform.outputs.error_message }}
           RESOLVE_OUTCOME: ${{ steps.resolve_source.outcome }}
+          PRIMARY_CHECK_OUTCOME: ${{ needs.extract-issue-details.outputs.type == 'extension-submission' && steps.validate_repo.outcome || steps.resolve_source.outcome }}
           RESOLVE_ERROR: ${{ steps.resolve_source.outputs.error_message }}
           VALIDATE_URL: ${{ steps.validate_repo.outputs.normalized_url }}
           RESOLVE_URL: ${{ steps.resolve_source.outputs.normalized_url }}
